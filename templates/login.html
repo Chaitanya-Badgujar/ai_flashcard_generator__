@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Login - SmartCards AI{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card border-0 shadow rounded-4 overflow-hidden">
+                <div class="card-header bg-white text-center pt-4 pb-0 border-0">
+                    <h3 class="fw-bold text-primary mb-1">Welcome Back</h3>
+                    <p class="text-muted small">Sign in to access your flashcards</p>
+                </div>
+                <div class="card-body p-4 p-md-5 pt-3">
+                    <form method="POST" action="{{ url_for('auth.login') }}">
+                        <div class="mb-3">
+                            <label for="email" class="form-label text-muted small fw-bold">Email Address</label>
+                            <input type="email" class="form-control form-control-lg bg-light" id="email" name="email" required autofocus>
+                        </div>
+                        <div class="mb-4">
+                            <label for="password" class="form-label text-muted small fw-bold">Password</label>
+                            <input type="password" class="form-control form-control-lg bg-light" id="password" name="password" required>
+                        </div>
+                        <div class="d-grid mb-3">
+                            <button type="submit" class="btn btn-primary btn-lg rounded-pill fw-bold shadow-sm">Log In</button>
+                        </div>
+                    </form>
+                    <div class="text-center mt-4">
+                        <p class="text-muted">Don't have an account? <a href="{{ url_for('auth.register') }}" class="text-primary text-decoration-none fw-bold">Sign up</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

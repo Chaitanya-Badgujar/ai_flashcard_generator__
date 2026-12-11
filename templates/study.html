@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Study: {{ deck.title }} - SmartCards AI{% endblock %}
+
+{% block content %}
+<div class="container py-4 study-container" data-deck-id="{{ deck.id }}" data-mode="{{ mode }}">
+    
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <a href="{{ url_for('flashcards.list_decks') }}" class="btn btn-sm btn-outline-secondary rounded-pill mb-2">
+                <i class="fas fa-arrow-left me-1"></i> Back to Decks
+            </a>
+            <h2 class="fw-bold mb-0">{{ deck.title }}</h2>
+            <span class="badge bg-light text-primary border">{{ deck.subject }}</span>
+        </div>
+        
+        {% if mode == 'view' %}
+            <a href="{{ url_for('flashcards.study_deck', deck_id=deck.id) }}" class="btn btn-primary rounded-pill fw-bold shadow-sm px-4">
+                <i class="fas fa-play me-2"></i>Start Studying
+            </a>
+        {% endif %}
+    </div>
+
+    {% if mode == 'view' %}
+        <!-- List View -->
+        <div class="row g-4">
+            {% for card in deck.flashcards %}
+                <div class="col-md-6 flashcard-container perspective-1000" style="height: 250px; cursor: pointer;">
+                    <div class="flashcard shadow-sm rounded-4 h-100 w-100 position-relative transition-transform duration-500 transform-style-preserve-3d">
+                        <!-- Front -->
+                        <div class="flashcard-front bg-white rounded-4 p-4 position-absolute top-0 start-0 w-100 h-100 backface-hidden d-flex flex-column border">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="badge bg-secondary">Q{{ loop.index }}</span>
+                                <span class="badge bg-light text-dark border">{{ card.difficulty }}</span>
+                            </div>
+                            <div class="flex-grow-1 overflow-auto pe-1 my-1">
+                                <h5 class="fw-bold mb-0 text-dark">{{ card.question }}</h5>
+                            </div>
+                            <div class="mt-auto text-muted small text-center pt-2 border-top"><i class="fas fa-hand-pointer me-1"></i> Tap to flip</div>
+                        </div>
+                        <!-- Back -->
+                        <div class="flashcard-back bg-primary text-white rounded-4 p-4 position-absolute top-0 start-0 w-100 h-100 backface-hidden d-flex flex-column transform-rotateY-180">
+                            <h6 class="fw-bold mb-2 text-white border-bottom border-white-50 pb-2">Answer:</h6>
+                            <div class="flex-grow-1 overflow-auto pe-1 my-1">
+                                <p class="mb-0 text-white-50" style="white-space: pre-wrap;">{{ card.answer }}</p>
+                            </div>
+                            <div class="mt-auto text-white-50 small text-center pt-2 border-top border-white-50">
+                                <i class="fas fa-redo me-1"></i> Tap to flip
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <!-- Interactive Study Mode -->
+        <div id="studyInterface" class="mx-auto" style="max-width: 800px;">
+            
+            <!-- Progress Bar -->
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold text-muted" id="progressText">Card 1 of {{ deck.flashcards|length }}</span>
+                <div>
+                    <button class="btn btn-sm btn-light rounded-pill border" id="shuffleBtn" title="Shuffle Cards">
+                        <i class="fas fa-random text-primary"></i>
+                    </button>
+                    <button class="btn btn-sm btn-light rounded-pill border ms-2" id="restartBtn" title="Restart Session">
+                        <i class="fas fa-redo text-primary"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="progress mb-4 rounded-pill" style="height: 8px;">
+                <div id="progressBar" class="progress-bar bg-primary rounded-pill" role="progressbar" style="width: 0%;"></div>
+            </div>
+
+            <!-- The Flashcard -->
+            <div class="flashcard-container perspective-1000 mx-auto" style="height: 400px; cursor: pointer;">
+                <div class="flashcard shadow-sm rounded-4 h-100 w-100 position-relative transition-transform duration-500 transform-style-preserve-3d" id="activeCard">
+                    
+                    <!-- Front (Question) -->
+                    <div class="flashcard-front bg-white rounded-4 p-5 position-absolute top-0 start-0 w-100 h-100 backface-hidden d-flex flex-column align-items-center justify-content-center text-center border">
+                        <div class="position-absolute top-0 start-0 p-3">
+                            <span class="badge bg-primary" id="cardDifficulty">Difficulty</span>
+                        </div>
+                        <h3 class="fw-bold mb-4" id="cardQuestion">Question loading...</h3>
+                        <p class="text-muted small mt-auto mb-0"><i class="fas fa-hand-pointer me-2"></i>Tap to flip</p>
+                    </div>
+                    
+                    <!-- Back (Answer) -->
+                    <div class="flashcard-back bg-primary text-white rounded-4 p-5 position-absolute top-0 start-0 w-100 h-100 backface-hidden d-flex flex-column align-items-center justify-content-center text-center transform-rotateY-180">
+                        <h4 class="fw-bold mb-4" id="cardAnswer">Answer loading...</h4>
+                        <p class="text-white-50 small mt-auto mb-0"><i class="fas fa-hand-pointer me-2"></i>Tap to flip back</p>
+                    </div>
+                    
+                </div>
+            </div>
+
+            <!-- Controls (Hidden until flipped) -->
+            <div class="d-flex justify-content-center gap-3 mt-5 opacity-0 transition-opacity duration-300" id="studyControls">
+                <button class="btn btn-warning btn-lg rounded-pill px-4 fw-bold shadow-sm" id="btnPractice">
+                    <i class="fas fa-times me-2"></i>Need Practice
+                </button>
+                <button class="btn btn-success btn-lg rounded-pill px-4 fw-bold shadow-sm" id="btnKnown">
+                    <i class="fas fa-check me-2"></i>Got It
+                </button>
+            </div>
+
+            <!-- Completion Screen -->
+            <div id="completionScreen" class="card border-0 shadow rounded-4 text-center p-5 d-none mt-4">
+                <div class="text-success mb-3"><i class="fas fa-trophy fa-4x"></i></div>
+                <h2 class="fw-bold mb-3">Session Complete!</h2>
+                <div class="row justify-content-center mb-4">
+                    <div class="col-5">
+                        <div class="p-3 bg-success bg-opacity-10 rounded-3">
+                            <h3 class="text-success mb-0" id="finalKnown">0</h3>
+                            <small class="fw-bold text-muted">MASTERED</small>
+                        </div>
+                    </div>
+                    <div class="col-5">
+                        <div class="p-3 bg-warning bg-opacity-10 rounded-3">
+                            <h3 class="text-warning mb-0" id="finalPractice">0</h3>
+                            <small class="fw-bold text-muted">NEED PRACTICE</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-center gap-3">
+                    <button class="btn btn-primary rounded-pill px-4 fw-bold" id="studyAgainBtn">Study Again</button>
+                    <a href="{{ url_for('dashboard.index') }}" class="btn btn-outline-secondary rounded-pill px-4">Dashboard</a>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Pass flashcards data to JS -->
+{% if mode == 'study' %}
+<script>
+    window.deckData = [
+        {% for card in deck.flashcards %}
+        {
+            id: {{ card.id }},
+            question: {{ card.question|tojson }},
+            answer: {{ card.answer|tojson }},
+            difficulty: {{ card.difficulty|default('Medium', true)|tojson }}
+        }{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ];
+</script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endif %}
+{% endblock %}

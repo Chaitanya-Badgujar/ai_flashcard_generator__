@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Generate Flashcards - SmartCards AI{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <!-- Input Form -->
+        <div class="col-lg-5 mb-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-0 pt-4 pb-0 px-4">
+                    <h3 class="fw-bold mb-1">Create Flashcards</h3>
+                    <p class="text-muted small">Choose your source material and let AI generate study cards.</p>
+                </div>
+                <div class="card-body p-4 pt-2">
+                    <!-- Input Method Mode Selector -->
+                    <div class="input-method-pill bg-light p-1 rounded-pill mb-4 d-flex justify-content-between">
+                        <div class="flex-fill text-center">
+                            <input type="radio" class="btn-check" name="inputMethod" id="modeText" value="text" checked autocomplete="off">
+                            <label class="btn btn-sm rounded-pill fw-bold w-100 py-2" for="modeText">
+                                <i class="fas fa-file-alt me-1"></i> Text / Notes
+                            </label>
+                        </div>
+                        <div class="flex-fill text-center mx-1">
+                            <input type="radio" class="btn-check" name="inputMethod" id="modePdf" value="pdf" autocomplete="off">
+                            <label class="btn btn-sm rounded-pill fw-bold w-100 py-2" for="modePdf">
+                                <i class="fas fa-file-pdf me-1 text-danger"></i> PDF
+                            </label>
+                        </div>
+                        <div class="flex-fill text-center">
+                            <input type="radio" class="btn-check" name="inputMethod" id="modeImage" value="image" autocomplete="off">
+                            <label class="btn btn-sm rounded-pill fw-bold w-100 py-2" for="modeImage">
+                                <i class="fas fa-image me-1 text-primary"></i> Image
+                            </label>
+                        </div>
+                    </div>
+
+                    <form id="generatorForm">
+                        <!-- Mode 1: Text / Theory Section -->
+                        <div id="sectionText">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small text-muted">Topic / Title <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control bg-light" id="topic" placeholder="e.g. Computer Networks Basics">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small text-muted">Subject Category</label>
+                                <input type="text" class="form-control bg-light" id="subject" placeholder="e.g. Computer Science">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small text-muted">Study Material (Notes/Text) <span class="text-danger">*</span></label>
+                                <textarea class="form-control bg-light" id="sourceText" rows="6" placeholder="Paste the text or theory you want to learn from here..."></textarea>
+                                <div class="form-text small">Paste paragraphs, lecture notes, or key concepts.</div>
+                            </div>
+                        </div>
+
+                        <!-- Mode 2: PDF Document Section -->
+                        <div id="sectionPdf" class="d-none">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small text-muted">Upload PDF Document <span class="text-danger">*</span></label>
+                                
+                                <!-- Dropzone -->
+                                <div class="upload-dropzone mb-2" id="pdfDropZone">
+                                    <i class="fas fa-cloud-arrow-up fa-2x text-danger mb-2"></i>
+                                    <div class="fw-bold text-dark mb-1">Drag & drop your PDF here</div>
+                                    <div class="text-muted small mb-2">or click to browse from device</div>
+                                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3" id="browsePdfBtn">
+                                        <i class="fas fa-folder-open me-1"></i> Browse File
+                                    </button>
+                                    <input type="file" id="pdfFileInput" accept=".pdf,application/pdf" class="d-none">
+                                    <div class="text-muted small mt-2" style="font-size: 0.78rem;">
+                                        Supports text-based & scanned multi-page PDFs (Max 15MB)
+                                    </div>
+                                </div>
+
+                                <!-- Selected PDF Preview Card -->
+                                <div id="pdfSelectedCard" class="upload-file-card d-none mb-3 d-flex align-items-center justify-content-between">
+                                    <div class="d-flex align-items-center text-truncate me-2">
+                                        <div class="bg-danger bg-opacity-10 text-danger rounded-3 p-2 me-3">
+                                            <i class="fas fa-file-pdf fa-lg"></i>
+                                        </div>
+                                        <div class="text-truncate">
+                                            <div class="fw-bold text-dark text-truncate small" id="pdfFileName">document.pdf</div>
+                                            <div class="text-muted small" id="pdfFileSize">0 KB</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" id="removePdfBtn" title="Remove PDF">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small text-muted">Topic / Document Title</label>
+                                <input type="text" class="form-control bg-light" id="pdfTopic" placeholder="Optional - auto-detected from PDF if left blank">
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small text-muted">Subject Category</label>
+                                <input type="text" class="form-control bg-light" id="pdfSubject" placeholder="e.g. Operating Systems, Engineering">
+                            </div>
+                        </div>
+
+                        <!-- Mode 3: Image Understanding Section -->
+                        <div id="sectionImage" class="d-none">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small text-muted">Upload Study Notes or Diagram <span class="text-danger">*</span></label>
+                                
+                                <!-- Dropzone -->
+                                <div class="upload-dropzone mb-2" id="imageDropZone">
+                                    <i class="fas fa-camera fa-2x text-primary mb-2"></i>
+                                    <div class="fw-bold text-dark mb-1">Drag & drop notes or diagram image</div>
+                                    <div class="text-muted small mb-2">or click to browse from device</div>
+                                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" id="browseImageBtn">
+                                        <i class="fas fa-image me-1"></i> Browse Image
+                                    </button>
+                                    <input type="file" id="imageFileInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="d-none">
+                                    <div class="text-muted small mt-2" style="font-size: 0.78rem;">
+                                        JPG, PNG, WEBP &bull; Textbook pages, handwritten notes & formulas (Max 10MB)
+                                    </div>
+                                </div>
+
+                                <!-- Selected Image Preview Card -->
+                                <div id="imageSelectedCard" class="upload-file-card d-none mb-3">
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <div class="d-flex align-items-center text-truncate me-2">
+                                            <div class="bg-primary bg-opacity-10 text-primary rounded-3 p-2 me-3">
+                                                <i class="fas fa-image fa-lg"></i>
+                                            </div>
+                                            <div class="text-truncate">
+                                                <div class="fw-bold text-dark text-truncate small" id="imageFileName">notes.jpg</div>
+                                                <div class="text-muted small" id="imageFileSize">0 KB</div>
+                                            </div>
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" id="removeImageBtn" title="Remove Image">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                    <div class="text-center bg-light rounded-3 p-2">
+                                        <img id="imagePreviewImg" src="" alt="Notes Preview" class="img-fluid rounded" style="max-height: 180px; object-fit: contain;">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small text-muted">Topic / Focus</label>
+                                <input type="text" class="form-control bg-light" id="imageTopic" placeholder="Optional - auto-detected from image if left blank">
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small text-muted">Subject Category</label>
+                                <input type="text" class="form-control bg-light" id="imageSubject" placeholder="e.g. Physics, Mathematics, Chemistry">
+                            </div>
+                        </div>
+
+                        <!-- Shared Difficulty & Count Settings -->
+                        <div class="row mb-4">
+                            <div class="col-6">
+                                <label class="form-label fw-bold small text-muted">Target Difficulty</label>
+                                <select class="form-select bg-light rounded-3" id="difficulty">
+                                    <option value="Mixed" selected>Mixed</option>
+                                    <option value="Easy">Easy</option>
+                                    <option value="Medium">Medium</option>
+                                    <option value="Hard">Hard</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-bold small text-muted">Card Count</label>
+                                <select class="form-select bg-light rounded-3" id="numCards">
+                                    <option value="5" selected>5 cards</option>
+                                    <option value="10">10 cards</option>
+                                    <option value="15">15 cards</option>
+                                    <option value="20">20 cards</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <!-- Submit Button -->
+                        <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold shadow-sm py-2" id="generateBtn">
+                            <span id="generateBtnText"><i class="fas fa-magic me-2"></i>Generate with AI</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Output Area -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 h-100 bg-light" id="previewArea">
+                <div class="card-body p-4 d-flex flex-column align-items-center justify-content-center text-center h-100 min-vh-50">
+                    
+                    <!-- Empty State -->
+                    <div id="emptyState">
+                        <div class="text-primary opacity-50 mb-3"><i class="fas fa-layer-group fa-4x"></i></div>
+                        <h4 class="fw-bold text-dark mb-2">Ready to Generate Flashcards</h4>
+                        <p class="text-muted small mb-0 max-w-700">Paste your lecture notes, upload a textbook PDF, or take a picture of your handwritten notes. Our AI analyzes the material to produce question-and-answer study cards.</p>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div id="loadingState" class="d-none w-100 text-center py-5">
+                        <div class="spinner-border text-primary mb-3" style="width: 3.5rem; height: 3.5rem;" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <h4 class="fw-bold text-dark mb-1" id="loadingHeading">AI is analyzing your study notes...</h4>
+                        <p class="text-muted small mb-3" id="loadingSubtext">Extracting definitions, formulas, and key concepts.</p>
+                        
+                        <div class="progress mt-3 w-75 mx-auto rounded-pill" style="height: 10px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary w-100 rounded-pill"></div>
+                        </div>
+                    </div>
+
+                    <!-- Results State -->
+                    <div id="resultsState" class="d-none w-100 h-100 d-flex flex-column text-start">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                            <div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <h4 class="fw-bold mb-0 text-dark" id="resultTopic">Topic</h4>
+                                    <span class="badge bg-primary rounded-pill px-3 py-1" id="resultCount">0 Cards</span>
+                                </div>
+                                <span class="badge bg-light text-muted border rounded-pill" id="resultSourceBadge">
+                                    <i class="fas fa-file-alt me-1"></i> Text Notes
+                                </span>
+                            </div>
+                            <button id="saveDeckBtn" class="btn btn-success rounded-pill fw-bold px-4 shadow-sm mt-2 mt-sm-0">
+                                <i class="fas fa-save me-2"></i>Save Deck
+                            </button>
+                        </div>
+                        
+                        <div id="flashcardsList" class="row g-3 overflow-auto pe-2" style="max-height: 520px;">
+                            <!-- Flashcards injected by JavaScript -->
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/flashcards.js') }}"></script>
+{% endblock %}

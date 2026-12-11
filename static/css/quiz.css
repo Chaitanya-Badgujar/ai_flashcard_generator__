@@ -1,0 +1,305 @@
+/* quiz.css - Dedicated styling for Real-Time Multiplayer Quiz Battle */
+
+.quiz-container {
+    max-width: 960px;
+}
+
+/* Lobby Styling */
+.quiz-mode-card {
+    border: 2px solid #e9ecef;
+    border-radius: 1.25rem;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    background: #ffffff;
+    cursor: pointer;
+}
+
+.quiz-mode-card:hover {
+    border-color: #0d6efd;
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px rgba(13, 110, 253, 0.1) !important;
+}
+
+.room-code-badge {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: 3px;
+    background-color: #eef4ff;
+    color: #0d6efd;
+    padding: 0.5rem 1.5rem;
+    border-radius: 0.75rem;
+    border: 2px dashed #0d6efd;
+    display: inline-block;
+}
+
+/* Versus Arena Bar */
+.versus-bar {
+    background: #ffffff;
+    border-radius: 1.25rem;
+    border: 1px solid #e9ecef;
+    padding: 1rem 1.5rem;
+}
+
+.player-card-compact {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.player-avatar-circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #0d6efd;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(13, 110, 253, 0.3);
+    flex-shrink: 0;
+}
+
+.player-avatar-circle.opp {
+    background: #6c757d;
+    box-shadow: 0 2px 6px rgba(108, 117, 125, 0.3);
+}
+
+.player-score-pill {
+    background-color: #f1f4f9;
+    border-radius: 50rem;
+    padding: 0.25rem 0.75rem;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: #0d6efd;
+    border: 1px solid #d0e1fd;
+}
+
+/* Timer Ring */
+.timer-pill {
+    font-size: 1.25rem;
+    font-weight: 800;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border: 3px solid #0d6efd;
+    color: #0d6efd;
+    margin: 0 auto;
+    transition: color 0.3s, border-color 0.3s;
+}
+
+.timer-pill.urgent {
+    border-color: #dc3545;
+    color: #dc3545;
+    animation: urgentPulse 0.8s infinite alternate ease-in-out;
+}
+
+@keyframes urgentPulse {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.08); }
+}
+
+/* Quiz Options Grid */
+.quiz-options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.quiz-option-btn {
+    background: #ffffff;
+    border: 2px solid #e9ecef;
+    border-radius: 1rem;
+    padding: 1rem 1.25rem;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    font-weight: 500;
+    color: #212529;
+    position: relative;
+    width: 100%;
+}
+
+.quiz-option-btn:hover:not(:disabled) {
+    border-color: #0d6efd;
+    background-color: #f8faff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.08);
+}
+
+.option-letter-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background-color: #f1f4f9;
+    color: #495057;
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 1rem;
+    flex-shrink: 0;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.quiz-option-btn:hover:not(:disabled) .option-letter-badge {
+    background-color: #0d6efd;
+    color: #ffffff;
+}
+
+/* Answer States */
+.quiz-option-btn.selected {
+    border-color: #0d6efd;
+    background-color: #eef4ff;
+}
+
+.quiz-option-btn.correct {
+    border-color: #198754 !important;
+    background-color: #e8f5e9 !important;
+    color: #0f5132 !important;
+}
+
+.quiz-option-btn.correct .option-letter-badge {
+    background-color: #198754 !important;
+    color: #ffffff !important;
+}
+
+.quiz-option-btn.incorrect {
+    border-color: #dc3545 !important;
+    background-color: #fde8e8 !important;
+    color: #842029 !important;
+}
+
+.quiz-option-btn.incorrect .option-letter-badge {
+    background-color: #dc3545 !important;
+    color: #ffffff !important;
+}
+
+/* Synchronized Countdown Overlay */
+.countdown-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 1.25rem;
+}
+
+.countdown-number {
+    font-size: 6rem;
+    font-weight: 900;
+    color: #0d6efd;
+    animation: zoomCountdown 0.9s ease-out;
+}
+
+@keyframes zoomCountdown {
+    0% { transform: scale(0.3); opacity: 0; }
+    50% { transform: scale(1.15); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* Result Screen */
+.battle-result-banner {
+    border-radius: 1.25rem;
+    padding: 2rem 1rem;
+    text-align: center;
+    color: #ffffff;
+}
+
+.battle-result-banner.victory {
+    background: linear-gradient(135deg, #198754 0%, #20c997 100%);
+    box-shadow: 0 8px 25px rgba(25, 135, 84, 0.25);
+}
+
+.battle-result-banner.defeat {
+    background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+    box-shadow: 0 8px 25px rgba(108, 117, 125, 0.25);
+}
+
+.battle-result-banner.draw {
+    background: linear-gradient(135deg, #0d6efd 0%, #0dcaf0 100%);
+    box-shadow: 0 8px 25px rgba(13, 110, 253, 0.25);
+}
+
+.stat-box {
+    background: #f8faff;
+    border-radius: 1rem;
+    padding: 1rem;
+    border: 1px solid #e9ecef;
+}
+
+.stat-box-val {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+/* Review Accordion */
+.review-question-card {
+    border: 1px solid #e9ecef;
+    border-radius: 1rem;
+    padding: 1rem 1.25rem;
+    background: #ffffff;
+    margin-bottom: 0.75rem;
+}
+
+.review-question-card.p1-correct {
+    border-left: 5px solid #198754;
+}
+
+.review-question-card.p1-incorrect {
+    border-left: 5px solid #dc3545;
+}
+
+/* Pulse animation for waiting queue */
+.pulse-circle {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background-color: rgba(13, 110, 253, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+    animation: radarPulse 1.8s infinite ease-out;
+}
+
+@keyframes radarPulse {
+    0% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(13, 110, 253, 0.4); }
+    70% { transform: scale(1.1); box-shadow: 0 0 0 20px rgba(13, 110, 253, 0); }
+    100% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(13, 110, 253, 0); }
+}
+
+@media (max-width: 576px) {
+    .versus-bar {
+        padding: 0.85rem;
+    }
+    .player-avatar-circle {
+        width: 38px;
+        height: 38px;
+        font-size: 1rem;
+    }
+    .timer-pill {
+        width: 44px;
+        height: 44px;
+        font-size: 1rem;
+    }
+    .quiz-option-btn {
+        padding: 0.75rem 1rem;
+    }
+}

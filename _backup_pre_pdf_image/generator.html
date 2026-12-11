@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Generate Flashcards - SmartCards AI{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <!-- Input Form -->
+        <div class="col-lg-5 mb-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-0 pt-4 pb-0 px-4">
+                    <h3 class="fw-bold mb-0">Create Flashcards</h3>
+                    <p class="text-muted small">Paste your notes, let AI do the rest.</p>
+                </div>
+                <div class="card-body p-4">
+                    <form id="generatorForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-muted">Topic / Title</label>
+                            <input type="text" class="form-control bg-light" id="topic" placeholder="e.g. Computer Networks Basics" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-muted">Subject Category</label>
+                            <input type="text" class="form-control bg-light" id="subject" placeholder="e.g. Computer Science">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-muted">Study Material (Notes/Text)</label>
+                            <textarea class="form-control bg-light" id="sourceText" rows="6" placeholder="Paste the text you want to learn from here..." required></textarea>
+                            <div class="form-text small">Max 5000 characters for best results.</div>
+                        </div>
+                        
+                        <div class="row mb-4">
+                            <div class="col-6">
+                                <label class="form-label fw-bold small text-muted">Difficulty</label>
+                                <select class="form-select bg-light" id="difficulty">
+                                    <option value="Mixed">Mixed</option>
+                                    <option value="Easy">Easy</option>
+                                    <option value="Medium">Medium</option>
+                                    <option value="Hard">Hard</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-bold small text-muted">Card Count</label>
+                                <select class="form-select bg-light" id="numCards">
+                                    <option value="5">5 cards</option>
+                                    <option value="10">10 cards</option>
+                                    <option value="15">15 cards</option>
+                                    <option value="20">20 cards</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold shadow-sm" id="generateBtn">
+                            <span><i class="fas fa-magic me-2"></i>Generate with AI</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Output Area -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 h-100 bg-light" id="previewArea">
+                <div class="card-body p-4 d-flex flex-column align-items-center justify-content-center text-center h-100 min-vh-50">
+                    
+                    <!-- Empty State -->
+                    <div id="emptyState">
+                        <div class="text-primary opacity-50 mb-3"><i class="fas fa-robot fa-4x"></i></div>
+                        <h4 class="fw-bold text-muted">Ready to Generate</h4>
+                        <p class="text-muted mb-0">Fill out the form and hit generate to see your flashcards here.</p>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div id="loadingState" class="d-none w-100">
+                        <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <h4 class="fw-bold">AI is reading your notes...</h4>
+                        <p class="text-muted">This usually takes 5-15 seconds.</p>
+                        
+                        <div class="progress mt-4 w-75 mx-auto" style="height: 10px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary w-100"></div>
+                        </div>
+                    </div>
+
+                    <!-- Results State -->
+                    <div id="resultsState" class="d-none w-100 h-100 d-flex flex-column text-start">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div>
+                                <h4 class="fw-bold mb-0" id="resultTopic">Topic</h4>
+                                <span class="badge bg-primary mt-1" id="resultCount">0 Cards</span>
+                            </div>
+                            <button id="saveDeckBtn" class="btn btn-success rounded-pill fw-bold px-4 shadow-sm">
+                                <i class="fas fa-save me-2"></i>Save Deck
+                            </button>
+                        </div>
+                        
+                        <div id="flashcardsList" class="row g-3 overflow-auto pe-2" style="max-height: 500px;">
+                            <!-- Flashcards will be injected here -->
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/flashcards.js') }}"></script>
+{% endblock %}

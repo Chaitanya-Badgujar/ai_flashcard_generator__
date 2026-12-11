@@ -1,0 +1,105 @@
+/* style.css */
+:root {
+    --primary-color: #0d6efd;
+    --primary-hover: #0b5ed7;
+    --bg-light: #f8f9fa;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f5f7fb;
+    color: #333;
+}
+
+.max-w-700 { max-width: 700px; }
+
+/* Custom utilities */
+.rounded-4 { border-radius: 1rem !important; }
+.transition-transform { transition: transform 0.3s ease; }
+.duration-300 { transition-duration: 300ms; }
+.duration-500 { transition-duration: 500ms; }
+.opacity-0 { opacity: 0; pointer-events: none; }
+.opacity-100 { opacity: 1; pointer-events: auto; }
+
+/* Cards Hover */
+.deck-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.deck-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important;
+}
+
+/* Flashcard Flip CSS */
+.perspective-1000 {
+    perspective: 1000px;
+}
+
+.transform-style-preserve-3d {
+    transform-style: preserve-3d;
+}
+
+.backface-hidden {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.transform-rotateY-180 {
+    transform: rotateY(180deg);
+}
+
+.flashcard.flipped {
+    transform: rotateY(180deg);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+    width: 8px;
+}
+::-webkit-scrollbar-track {
+    background: #f1f1f1; 
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb {
+    background: #c1c1c1; 
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8; 
+}
+
+/* Upload Dropzone Styles */
+.upload-dropzone {
+    border: 2px dashed #ced4da;
+    border-radius: 1rem;
+    padding: 2rem 1.5rem;
+    text-align: center;
+    background-color: #fdfdfd;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.upload-dropzone:hover,
+.upload-dropzone.dragover {
+    border-color: var(--primary-color);
+    background-color: rgba(13, 110, 253, 0.04);
+}
+
+.upload-file-card {
+    border: 1px solid #e9ecef;
+    border-radius: 0.85rem;
+    background-color: #ffffff;
+    padding: 0.85rem 1rem;
+}
+
+.input-method-pill .btn-check:checked + .btn {
+    background-color: var(--primary-color) !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(13, 110, 253, 0.25);
+}
+
+.input-method-pill .btn {
+    border: none;
+    color: #6c757d;
+    transition: all 0.2s ease;
+}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - SmartCards AI{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row g-4">
+        <!-- Profile Info -->
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 text-center p-4">
+                <div class="card-body">
+                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 100px; height: 100px; font-size: 2.5rem;">
+                        {{ user.name[0]|upper }}
+                    </div>
+                    <h4 class="fw-bold">{{ user.name }}</h4>
+                    <p class="text-muted mb-4">{{ user.email }}</p>
+                    <hr>
+                    <p class="text-muted small mb-0">Member since {{ user.created_at.strftime('%B %Y') }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Learning Stats -->
+        <div class="col-md-8">
+            <h3 class="fw-bold mb-4">Learning Progress</h3>
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card border-0 shadow-sm rounded-3 bg-white h-100 p-3">
+                        <div class="text-muted small fw-bold mb-2">STUDY SESSIONS</div>
+                        <h2 class="fw-bold text-primary mb-0">{{ total_sessions }}</h2>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card border-0 shadow-sm rounded-3 bg-white h-100 p-3">
+                        <div class="text-muted small fw-bold mb-2">CARDS CREATED</div>
+                        <h2 class="fw-bold text-info mb-0">{{ total_cards }}</h2>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card border-0 shadow-sm rounded-3 bg-white h-100 p-3">
+                        <div class="text-muted small fw-bold mb-2">CARDS MASTERED</div>
+                        <h2 class="fw-bold text-success mb-0">{{ total_known }}</h2>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card border-0 shadow-sm rounded-3 bg-white h-100 p-3">
+                        <div class="text-muted small fw-bold mb-2">NEEDS PRACTICE</div>
+                        <h2 class="fw-bold text-warning mb-0">{{ total_practice }}</h2>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Battle Stats -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold mb-0"><i class="fas fa-bolt text-warning me-2"></i>Multiplayer Quiz Battle</h4>
+                <a href="{{ url_for('quiz.index') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">Play Quiz Battle</a>
+            </div>
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card border-0 shadow-sm rounded-3 bg-white h-100 p-3">
+                        <div class="text-muted small fw-bold mb-2">BATTLES PLAYED</div>
+                        <h2 class="fw-bold text-primary mb-0">{{ user.quiz_stats.matches_played if user.quiz_stats else 0 }}</h2>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card border-0 shadow-sm rounded-3 bg-white h-100 p-3">
+                        <div class="text-muted small fw-bold mb-2">VICTORIES</div>
+                        <h2 class="fw-bold text-success mb-0">🏆 {{ user.quiz_stats.matches_won if user.quiz_stats else 0 }}</h2>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card border-0 shadow-sm rounded-3 bg-white h-100 p-3">
+                        <div class="text-muted small fw-bold mb-2">DEFEATS / DRAWS</div>
+                        <h2 class="fw-bold text-secondary mb-0">{{ (user.quiz_stats.matches_lost if user.quiz_stats else 0) }} / {{ (user.quiz_stats.matches_drawn if user.quiz_stats else 0) }}</h2>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card border-0 shadow-sm rounded-3 bg-white h-100 p-3">
+                        <div class="text-muted small fw-bold mb-2">TOTAL CORRECT</div>
+                        <h2 class="fw-bold text-info mb-0">{{ user.quiz_stats.total_correct if user.quiz_stats else 0 }}</h2>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white border-0 pt-4 pb-0 px-4">
+                    <h5 class="fw-bold">Recent Activity</h5>
+                </div>
+                <div class="card-body p-4">
+                    {% if recent_activity %}
+                        <div class="list-group list-group-flush">
+                            {% for session in recent_activity %}
+                                <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1 fw-bold">{{ session.deck.title }}</h6>
+                                        <small class="text-muted">Studied {{ session.cards_studied }} cards • {{ session.completed_at.strftime('%b %d, %Y %I:%M %p') }}</small>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="badge bg-success rounded-pill">{{ session.known_count }} Known</span>
+                                        <span class="badge bg-warning text-dark rounded-pill">{{ session.need_practice_count }} Practice</span>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">No study sessions recorded yet. <a href="{{ url_for('flashcards.list_decks') }}">Start studying!</a></p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

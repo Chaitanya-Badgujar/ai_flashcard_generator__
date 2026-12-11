@@ -1,0 +1,473 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz Battle - Multiplayer Quiz - SmartCards AI{% endblock %}
+
+{% block head %}
+<!-- Dedicated Quiz Battle CSS -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quiz.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 quiz-container" id="quizBattleApp" 
+     data-user-name="{{ current_user.name if current_user.is_authenticated else '' }}"
+     data-user-id="{{ current_user.id if current_user.is_authenticated else '' }}">
+
+    <!-- Top Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                <span class="badge bg-warning text-dark fw-bold px-3 py-1 rounded-pill">
+                    <i class="fas fa-bolt me-1"></i> Live Multiplayer
+                </span>
+                <span class="badge bg-light text-muted border">Real-Time Head-to-Head</span>
+                <span id="socketStatusBadge" class="badge bg-secondary rounded-pill px-3 py-1 text-white">
+                    <i class="fas fa-circle-notch fa-spin me-1"></i> Connecting...
+                </span>
+            </div>
+            <h2 class="fw-bold mb-0 text-dark">
+                <i class="fas fa-gamepad text-primary me-2"></i>Multiplayer Quiz Battle
+            </h2>
+            <p class="text-muted small mb-0">Battle an opponent in real time. Same questions, independent answers, server-timed tie-breakers!</p>
+        </div>
+
+        {% if current_user.is_authenticated and user_stats %}
+            <div class="d-flex align-items-center gap-2 mt-3 mt-md-0">
+                <div class="card border-0 shadow-sm rounded-4 px-3 py-2 bg-white text-center">
+                    <span class="small fw-bold text-muted">BATTLES</span>
+                    <strong class="text-dark">{{ user_stats.matches_played }}</strong>
+                </div>
+                <div class="card border-0 shadow-sm rounded-4 px-3 py-2 bg-white text-center">
+                    <span class="small fw-bold text-muted">VICTORIES</span>
+                    <strong class="text-success">🏆 {{ user_stats.matches_won }}</strong>
+                </div>
+                <div class="card border-0 shadow-sm rounded-4 px-3 py-2 bg-white text-center">
+                    <span class="small fw-bold text-muted">WIN RATE</span>
+                    <strong class="text-primary">{{ user_stats.win_rate }}%</strong>
+                </div>
+            </div>
+        {% else %}
+            <div class="card border-0 shadow-sm rounded-4 px-3 py-2 bg-white small mt-3 mt-md-0">
+                <span class="text-muted"><i class="fas fa-user-circle me-1"></i> Guest Mode</span>
+                <a href="{{ url_for('auth.login') }}" class="fw-bold text-decoration-none">Log in to save match stats</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- 1. LOBBY PANEL -->
+    <div id="lobbyPanel">
+        <!-- Player Nickname Bar (if guest or custom display name) -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
+            <div class="card-body p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fas fa-user-edit text-primary fa-lg"></i>
+                    <span class="fw-bold text-dark">Your Battle Tag:</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <input type="text" id="customNameInput" class="form-control rounded-pill px-3" style="max-width: 220px;" maxlength="25" placeholder="Enter name">
+                    <span class="text-muted small">Visible to opponents</span>
+                </div>
+            </div>
+        </div>
+        <!-- Lobby Feedback Alert Container -->
+        <div id="lobbyAlertContainer" class="d-none mb-4">
+            <div class="alert alert-danger alert-dismissible fade show rounded-4 shadow-sm mb-0 d-flex align-items-center" role="alert" id="lobbyAlert">
+                <i class="fas fa-exclamation-circle me-2 fs-5" id="lobbyAlertIcon"></i>
+                <div id="lobbyAlertText" class="flex-grow-1 fw-medium"></div>
+                <button type="button" class="btn-close ms-2" id="lobbyAlertClose" aria-label="Close"></button>
+            </div>
+        </div>
+
+        <!-- Match Modes Row -->
+        <div class="row g-4 mb-5">
+            <!-- Mode 1: Quick Match -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 h-100 quiz-mode-card p-4 text-center d-flex flex-column">
+                    <div class="bg-primary bg-opacity-10 text-primary rounded-circle mx-auto p-3 mb-3" style="width: 70px; height: 70px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-globe fa-2x"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-2">Quick Match</h5>
+                    <p class="text-muted small mb-4 flex-grow-1">Match instantly against another online player in the queue. 10 questions across diverse tech topics.</p>
+                    <button type="button" class="btn btn-primary rounded-pill fw-bold py-2 shadow-sm" id="quickMatchBtn">
+                        <i class="fas fa-play me-2"></i>Play Online
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mode 2: Create Private Room -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 h-100 quiz-mode-card p-4 text-center d-flex flex-column">
+                    <div class="bg-success bg-opacity-10 text-success rounded-circle mx-auto p-3 mb-3" style="width: 70px; height: 70px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-plus-circle fa-2x"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-2">Create Room</h5>
+                    <p class="text-muted small mb-3">Host a private room and get a unique room code to invite a friend or classmate.</p>
+                    <div class="row g-2 mb-3 text-start small">
+                        <div class="col-6">
+                            <label class="form-label text-muted fw-bold">Questions</label>
+                            <select class="form-select form-select-sm rounded-3" id="roomQuestionsSelect">
+                                <option value="5">5 Questions</option>
+                                <option value="10" selected>10 Questions</option>
+                                <option value="15">15 Questions</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-muted fw-bold">Topic</label>
+                            <select class="form-select form-select-sm rounded-3" id="roomCategorySelect">
+                                <option value="Mixed" selected>Mixed Tech</option>
+                                <option value="Python">Python</option>
+                                <option value="Computer Networks">Networks</option>
+                                <option value="Operating Systems">OS</option>
+                                <option value="DBMS">DBMS & SQL</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-success rounded-pill fw-bold py-2 mt-auto shadow-sm" id="createRoomBtn">
+                        <i class="fas fa-door-open me-2"></i>Create Room
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mode 3: Join Private Room -->
+            <div class="col-md-12 col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 h-100 quiz-mode-card p-4 text-center d-flex flex-column">
+                    <div class="bg-info bg-opacity-10 text-info rounded-circle mx-auto p-3 mb-3" style="width: 70px; height: 70px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-key fa-2x"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-2">Join Room</h5>
+                    <p class="text-muted small mb-3">Have a room code from a friend? Enter it below to join their battle room.</p>
+                    <div class="mb-3 mt-auto">
+                        <input type="text" class="form-control text-center text-uppercase fw-bold rounded-pill" id="roomCodeInput" placeholder="e.g. BATTLE-1234" autocomplete="off" spellcheck="false">
+                        <div id="roomCodeFeedback" class="small text-danger mt-1 d-none fw-semibold"></div>
+                    </div>
+                    <button type="button" class="btn btn-info text-white rounded-pill fw-bold py-2 shadow-sm" id="joinRoomBtn">
+                        <i class="fas fa-sign-in-alt me-2"></i>Join Room
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rules & Scoring Info Banner -->
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-5">
+            <h5 class="fw-bold text-dark mb-3"><i class="fas fa-balance-scale text-primary me-2"></i>Official Match Rules & Winner Determination</h5>
+            <div class="row g-4 small text-muted">
+                <div class="col-md-6">
+                    <div class="p-3 bg-light rounded-3 h-100 border-start border-4 border-primary">
+                        <h6 class="fw-bold text-dark mb-1">1. Primary Rule: Correct Answers</h6>
+                        <p class="mb-0">The player with the higher count of correct answers wins the match. Speed does not trump accuracy!</p>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="p-3 bg-light rounded-3 h-100 border-start border-4 border-warning">
+                        <h6 class="fw-bold text-dark mb-1">2. Tie-Breaker: Authoritative Elapsed Time</h6>
+                        <p class="mb-0">If both players have the exact same correct answers, the player with the faster server-recorded elapsed time wins. Equal score & time results in a Draw.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leaderboard & Recent Matches Section -->
+        <div class="row g-4">
+            <!-- Global Leaderboard -->
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
+                    <div class="card-header bg-white border-0 pt-4 px-4 pb-2">
+                        <h5 class="fw-bold text-dark mb-0"><i class="fas fa-trophy text-warning me-2"></i>Top Battle Champions</h5>
+                        <p class="text-muted small mb-0">Ranked by total victories and win accuracy.</p>
+                    </div>
+                    <div class="card-body p-4 pt-2">
+                        {% if leaderboard %}
+                            <div class="table-responsive">
+                                <table class="table align-middle mb-0">
+                                    <thead>
+                                        <tr class="text-muted small">
+                                            <th>#</th>
+                                            <th>Player</th>
+                                            <th class="text-center">Won</th>
+                                            <th class="text-end">Win Rate</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for player in leaderboard %}
+                                            <tr>
+                                                <td class="fw-bold">
+                                                    {% if player.rank == 1 %}🥇
+                                                    {% elif player.rank == 2 %}🥈
+                                                    {% elif player.rank == 3 %}🥉
+                                                    {% else %}{{ player.rank }}
+                                                    {% endif %}
+                                                </td>
+                                                <td class="fw-bold text-dark">{{ player.user_name }}</td>
+                                                <td class="text-center"><span class="badge bg-success rounded-pill px-2 py-1">{{ player.matches_won }}</span></td>
+                                                <td class="text-end fw-bold text-primary">{{ player.win_rate }}%</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="text-muted small text-center py-4 mb-0">No matches recorded yet. Play a match to be featured!</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Matches -->
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
+                    <div class="card-header bg-white border-0 pt-4 px-4 pb-2">
+                        <h5 class="fw-bold text-dark mb-0"><i class="fas fa-history text-primary me-2"></i>Your Recent Battles</h5>
+                        <p class="text-muted small mb-0">Your latest online multiplayer showdowns.</p>
+                    </div>
+                    <div class="card-body p-4 pt-2">
+                        {% if user_stats and user_stats.recent_matches %}
+                            <div class="list-group list-group-flush">
+                                {% for m in user_stats.recent_matches %}
+                                    <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <div class="fw-bold text-dark">{{ m.player1_name }} vs {{ m.player2_name }}</div>
+                                            <small class="text-muted">{{ m.player1_correct }} - {{ m.player2_correct }} &bull; {{ m.completed_at.strftime('%b %d, %Y') }}</small>
+                                        </div>
+                                        <div>
+                                            {% if m.winner_name == 'Draw' %}
+                                                <span class="badge bg-secondary rounded-pill px-3 py-2">DRAW</span>
+                                            {% elif (current_user.is_authenticated and m.winner_id == current_user.id) or (m.winner_name == current_user.name) %}
+                                                <span class="badge bg-success rounded-pill px-3 py-2">VICTORY</span>
+                                            {% else %}
+                                                <span class="badge bg-danger rounded-pill px-3 py-2">DEFEAT</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="text-muted small text-center py-4 mb-0">No previous battles. Jump into Quick Match to play!</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. QUICK MATCH WAITING PANEL -->
+    <div id="waitingPanel" class="d-none text-center py-5">
+        <div class="card border-0 shadow-sm rounded-4 p-5 bg-white mx-auto" style="max-width: 500px;">
+            <div class="pulse-circle">
+                <i class="fas fa-radar fa-2x text-primary"></i>
+            </div>
+            <h4 class="fw-bold text-dark mb-2">Searching for Opponent...</h4>
+            <p class="text-muted small mb-4">Looking for another eligible online player. The battle starts automatically as soon as an opponent is found!</p>
+            <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-bold mx-auto" id="cancelQuickBtn">
+                <i class="fas fa-times me-2"></i>Cancel Matchmaking
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. ROOM LOBBY PANEL -->
+    <div id="roomLobbyPanel" class="d-none py-4">
+        <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white mx-auto text-center" style="max-width: 650px;">
+            <span class="badge bg-light text-primary border rounded-pill px-3 py-1 mb-3 mx-auto" id="lobbyMatchDetails">10 Questions • Mixed Tech</span>
+            
+            <h4 class="fw-bold text-dark mb-2">Battle Room</h4>
+            <p class="text-muted small mb-3">Share this room code with your opponent to let them join:</p>
+
+            <div class="d-flex align-items-center justify-content-center gap-2 mb-4">
+                <span class="room-code-badge" id="displayRoomCode">BATTLE-0000</span>
+                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" id="copyRoomCodeBtn" title="Copy Room Code">
+                    <i class="fas fa-copy me-1"></i> Copy
+                </button>
+            </div>
+
+            <!-- Player Slots Comparison -->
+            <div class="row g-3 mb-4">
+                <!-- Player 1 Box -->
+                <div class="col-6">
+                    <div class="p-3 bg-light rounded-4 border text-center h-100">
+                        <div class="player-avatar-circle mx-auto mb-2" id="lobbyP1Avatar">P1</div>
+                        <h6 class="fw-bold text-dark mb-1 text-truncate" id="lobbyP1Name">Player 1</h6>
+                        <span class="badge bg-secondary" id="p1ReadyBadge">NOT READY</span>
+                    </div>
+                </div>
+
+                <!-- Player 2 Box -->
+                <div class="col-6">
+                    <div id="lobbyP2Box" class="p-3 bg-light rounded-4 border text-center h-100 d-none">
+                        <div class="player-avatar-circle opp mx-auto mb-2" id="lobbyP2Avatar">P2</div>
+                        <h6 class="fw-bold text-dark mb-1 text-truncate" id="lobbyP2Name">Player 2</h6>
+                        <span class="badge bg-secondary" id="p2ReadyBadge">NOT READY</span>
+                    </div>
+                    <div id="lobbyP2Waiting" class="p-3 bg-light rounded-4 border text-center h-100 d-flex flex-column align-items-center justify-content-center">
+                        <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+                        <small class="text-muted fw-bold">Waiting for opponent...</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="d-flex justify-content-center gap-3 pt-3 border-top">
+                <button type="button" class="btn btn-outline-danger rounded-pill px-4" id="leaveRoomLobbyBtn">
+                    <i class="fas fa-sign-out-alt me-1"></i> Leave Room
+                </button>
+                <button type="button" class="btn btn-primary rounded-pill px-5 fw-bold shadow-sm" id="readyBtn" disabled>
+                    <i class="fas fa-check me-2"></i>I am Ready!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. ARENA PANEL (LIVE BATTLE) -->
+    <div id="arenaPanel" class="d-none position-relative">
+        <!-- 3, 2, 1 Countdown Overlay -->
+        <div id="countdownOverlay" class="countdown-overlay d-none">
+            <h5 class="fw-bold text-muted mb-2 text-uppercase letter-spacing-1">Battle Starting In</h5>
+            <div class="countdown-number" id="countdownText">3</div>
+        </div>
+
+        <!-- Versus Top Bar -->
+        <div class="versus-bar shadow-sm mb-4">
+            <div class="d-flex align-items-center justify-content-between">
+                <!-- My Player Info -->
+                <div class="player-card-compact">
+                    <div class="player-avatar-circle" id="arenaP1Avatar">P1</div>
+                    <div>
+                        <div class="fw-bold text-dark text-truncate" style="max-width: 130px;" id="arenaP1Name">Player 1</div>
+                        <span class="player-score-pill" id="arenaP1Score">0 pts</span>
+                    </div>
+                </div>
+
+                <!-- Center: Timer & Question Counter -->
+                <div class="text-center">
+                    <div class="timer-pill mb-1" id="arenaTimer">20</div>
+                    <small class="text-muted fw-bold">Question <span id="arenaQuestionNum">1</span>/<span id="arenaTotalQuestions">10</span></small>
+                </div>
+
+                <!-- Opponent Info -->
+                <div class="player-card-compact text-end flex-row-reverse">
+                    <div class="player-avatar-circle opp" id="arenaP2Avatar">P2</div>
+                    <div>
+                        <div class="fw-bold text-dark text-truncate" style="max-width: 130px;" id="arenaP2Name">Player 2</div>
+                        <span class="player-score-pill" id="arenaP2Score">0 pts</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Question Box -->
+        <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="badge bg-light text-primary border" id="arenaCategory">Computer Science</span>
+                <span class="badge bg-success" id="arenaDifficulty">Medium</span>
+            </div>
+
+            <h4 class="fw-bold text-dark mb-4" id="arenaQuestionText">Loading Question...</h4>
+
+            <!-- 4 Multiple Choice Options -->
+            <div class="quiz-options-list mb-4" id="arenaOptionsContainer">
+                <!-- Options injected by JS -->
+            </div>
+
+            <!-- Answer Feedback & Concept Explanation Box -->
+            <div id="questionExplanationBox" class="p-3 bg-light rounded-3 border-start border-4 border-primary small text-muted d-none mb-3">
+                <strong class="text-dark"><i class="fas fa-lightbulb text-warning me-1"></i>Explanation:</strong>
+                <span id="explanationText"></span>
+            </div>
+
+            <!-- Waiting Notice -->
+            <div id="waitingOpponentNotice" class="text-center text-muted small py-2 d-none">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                Waiting for opponent to submit answer...
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. RESULT SCREEN PANEL -->
+    <div id="resultPanel" class="d-none py-4">
+        <!-- Trophy Banner -->
+        <div id="resultBanner" class="battle-result-banner victory mb-4">
+            <h2 class="fw-bold mb-1" id="resultTitle"><i class="fas fa-trophy me-2"></i>Victory!</h2>
+            <p class="mb-0 fs-5" id="resultSubtitle">You won the quiz battle!</p>
+        </div>
+
+        <!-- Side-by-Side Performance Stats -->
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+            <h5 class="fw-bold text-dark mb-4 text-center"><i class="fas fa-chart-bar text-primary me-2"></i>Match Performance Comparison</h5>
+            <div class="row g-4 text-center">
+                <!-- Player 1 Stats -->
+                <div class="col-6">
+                    <h6 class="fw-bold text-dark mb-3" id="myResultName">You</h6>
+                    <div class="row g-2">
+                        <div class="col-12 col-md-4">
+                            <div class="stat-box">
+                                <div class="stat-box-val text-primary" id="myResultCorrect">0</div>
+                                <small class="text-muted fw-bold">CORRECT</small>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="stat-box">
+                                <div class="stat-box-val text-info" id="myResultTime">0.0s</div>
+                                <small class="text-muted fw-bold">ELAPSED TIME</small>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="stat-box">
+                                <div class="stat-box-val text-success" id="myResultAccuracy">0%</div>
+                                <small class="text-muted fw-bold">ACCURACY</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Player 2 Stats -->
+                <div class="col-6 border-start">
+                    <h6 class="fw-bold text-dark mb-3" id="oppResultName">Opponent</h6>
+                    <div class="row g-2">
+                        <div class="col-12 col-md-4">
+                            <div class="stat-box">
+                                <div class="stat-box-val text-primary" id="oppResultCorrect">0</div>
+                                <small class="text-muted fw-bold">CORRECT</small>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="stat-box">
+                                <div class="stat-box-val text-info" id="oppResultTime">0.0s</div>
+                                <small class="text-muted fw-bold">ELAPSED TIME</small>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="stat-box">
+                                <div class="stat-box-val text-success" id="oppResultAccuracy">0%</div>
+                                <small class="text-muted fw-bold">ACCURACY</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Question-by-Question Review -->
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+            <h5 class="fw-bold text-dark mb-3"><i class="fas fa-list-check text-primary me-2"></i>Question-by-Question Review</h5>
+            <div id="reviewQuestionsList">
+                <!-- Review cards injected by JS -->
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="d-flex justify-content-center gap-3">
+            <a href="{{ url_for('dashboard.index') }}" class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="fas fa-home me-1"></i> Dashboard
+            </a>
+            <button type="button" class="btn btn-primary rounded-pill px-5 fw-bold shadow-sm" id="playAgainBtn">
+                <i class="fas fa-redo me-2"></i>Play Another Battle
+            </button>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Local Socket.IO Client guaranteed before quiz.js -->
+<script src="{{ url_for('static', filename='js/socket.io.min.js') }}"></script>
+<!-- Dedicated Quiz Battle JS -->
+<script src="{{ url_for('static', filename='js/quiz.js') }}"></script>
+{% endblock %}
